@@ -14,12 +14,14 @@ button{font:inherit;font-weight:bold;border:3px solid #222;border-radius:12px;ba
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #222}
 #bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 #fire{background:#ff5a4a;color:#fff;font-size:20px;padding:8px 30px}
+.stt{display:flex;gap:12px;justify-content:center;margin:6px 0}.stt div{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 16px}.stt b{display:block;font-size:.8em;opacity:.85}.stt span{font-size:2em;font-weight:bold;color:#7ff}
+.how{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 18px;line-height:1.8}
 </style></head><body>
 <div id="box"><canvas id="c"></canvas>
 <div id="ti" class="ov"><h1>校長先生を<br>宇宙へ飛ばせ！</h1>
 <div>大砲の角度と威力を決めて、校長先生をどこまでも飛ばそう！落ちるまで終わらないエンドレス！<br>トランポリン・扇風機・バネ・爆弾をうまく使うと、思わぬ方向に吹き飛びます</div>
-<button id="b0">スタート</button><button id="b1" class="hide">つづきから</button>
-<div>操作：← → 角度 ／ ↑ ↓ 威力 ／ Space 発射</div></div>
+<button id="b0">スタート（Space）</button><button id="b1" class="hide">つづきから</button>
+<div class="how">① ← → で角度　② ↑ ↓ で威力　③ <b>Space</b> で発射！<br>障害物に当たるほど加速！ 地面に落ちたら終わり。どこまで飛べる？</div></div>
 <div id="re" class="ov hide"><h2 id="rt"></h2><div id="rm" style="font-size:1.4em"></div><div id="rs" style="line-height:1.6"></div><button id="rb">リトライ</button></div>
 </div>
 <div id="bar">
@@ -31,7 +33,7 @@ const R=6,W=960,H=540,$=id=>document.getElementById(id);
 const cv=$('c'),g=cv.getContext('2d');cv.width=W;cv.height=H;
 const K={};
 let state='title',st=0,cp=0,ang=45,pow=60,tries=0,on=true,AC,MG,NB,wg;
-let cb=0,chg=0,slow=0,flash=0,bn=null,TR=[],pb={d:0,a:0},dp={d:0,a:0,v:0},recoil=0,banner=0,fanT=0,hitT=0,keyT=0,shk=0,tm=0,camX=0,camY=0,sc=4,rmode='retry',L=[],PS=[];
+let bT=0,cb=0,chg=0,slow=0,flash=0,bn=null,TR=[],pb={d:0,a:0},dp={d:0,a:0,v:0},recoil=0,banner=0,fanT=0,hitT=0,keyT=0,shk=0,tm=0,camX=0,camY=0,sc=4,rmode='retry',L=[],PS=[];
 let rec=[0,1,2].map(()=>({d:0,a:0,v:0}));
 try{const q=JSON.parse(localStorage.getItem('krec'));if(q&&q.length==3)rec=q}catch(e){}
 const P={x:0,y:0,vx:0,vy:0,a:0,w:0,fl:0,rest:0,last:'',mv:0,my:0,mx:0};
@@ -39,7 +41,7 @@ try{cp=+localStorage.getItem('kcp')||0}catch(e){}
 
 /* ===== 効果音(Web Audio) ===== */
 function ac(){
- if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.22;MG.connect(AC.destination);
+ if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();MG=AC.createGain();MG.gain.value=.22;const cmp=AC.createDynamicsCompressor();MG.connect(cmp);cmp.connect(AC.destination);
   NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;
   wg=AC.createGain();wg.gain.value=0;s.connect(f);f.connect(wg);wg.connect(MG);s.start();}catch(e){AC=null}}
@@ -144,7 +146,7 @@ function cause(k){P.last=k;P.lt=P.ft} // 最後に起きた重大な出来事を
 function mile(t,c){bn={t:1.7,txt:t,c};S.mile()}
 function boost(k){ // 当たるたび&コンボで加速
  P.combo++;P.cT=3;cb=1;const fat=Math.max(0,1-Math.max(0,P.fa-8)/12),m=1+(.06+.035*Math.min(P.combo,10))*k*(1+st*.2)*fat; // 長く飛ぶほど加速が効かなくなるP.vx*=m;P.vy*=m;
- tone(300+P.combo*70,.2,'square',.25);shk=Math.max(shk,5+P.combo*1.5);
+ if(tm-bT>.12){bT=tm;tone(300+P.combo*70,.2,'square',.25)}shk=Math.max(shk,5+P.combo*1.5);
  if(P.combo>=2)burst(P.x,P.y,P.combo*3,60+P.combo*8,'#ffe14d',1.4,.5,0);
 }
 function step(dt){
@@ -239,7 +241,7 @@ function milestones(){ // 節目の大表示と新記録
 const f=n=>Math.round(n).toLocaleString();
 function showRes(t,m,mode,b){
  rmode=mode;$('rt').textContent=t;$('rm').textContent=m;$('rb').textContent=b;
- $('rs').innerHTML=(nr.length?'<div style="font-size:2.4em;color:#ff4;text-shadow:2px 2px #c33">🏆 新記録！ '+nr.join('・')+'</div>':'')+'今回：飛距離 <b>'+f(P.mx)+' m</b> ／ 最高高度 <b>'+f(P.my)+' m</b> ／ 最高速度 <b>'+f(P.mv)+' m/s</b> ／ 挑戦回数 <b>'+tries+'</b> 回<br>'+
+ $('rs').innerHTML=(nr.length?'<div style="font-size:2.4em;color:#ff4;text-shadow:2px 2px #c33">🏆 新記録！ '+nr.join('・')+'</div>':'')+'<div class="stt"><div><b>飛距離</b><span>'+f(P.mx)+' m</span></div><div><b>最高高度</b><span>'+f(P.my)+' m</span></div><div><b>最高速度</b><span>'+f(P.mv)+' m/s</span></div></div>挑戦回数 <b>'+tries+'</b> 回 ／ 自己ベスト：飛距離 '+f(best().d)+' m・高度 '+f(best().a)+' m・速度 '+f(best().v)+' m/s<br>'+
   rec.map((r,i)=>'<span style="opacity:.85">'+ST[i].n+' 最高記録：'+f(r.d)+'m / 高度'+f(r.a)+'m / '+f(r.v)+'m/s</span>').join('<br>')+extra();
  $('re').classList.remove('hide');
 }
@@ -414,7 +416,8 @@ function hud(){
  if(state=='aim'||state=='charge'){
   panel(10,H-92,300,82);txt('角度 '+Math.round(ang)+'°',20,H-66,20,'#fff','left');txt('威力 '+Math.round(pow)+'%',20,H-36,20,'#fff','left');
   g.fillStyle='#333';g.fillRect(130,H-52,170,18);const pg=g.createLinearGradient(130,0,300,0);pg.addColorStop(0,'#4f4');pg.addColorStop(.6,'#fe4');pg.addColorStop(1,'#f33');g.fillStyle=pg;g.fillRect(130,H-52,170*pow/100,18);g.strokeStyle='#fff';g.strokeRect(130,H-52,170,18);
-  txt('← → 角度 / ↑ ↓ 威力 / Space 発射',20,H-14,13,'#ffe14d','left')}
+  txt('← → 角度 / ↑ ↓ 威力 / Space 発射',20,H-14,13,'#ffe14d','left');
+  if(tries==0){g.globalAlpha=.6+.4*Math.sin(tm*6);txt('Space で発射！',W*.55,H*.42,44,'#fff');g.globalAlpha=1}}
  if(state=='fly')txt('R：やりなおし',W-14,H-12,13,'rgba(255,255,255,.6)','right');
  if(banner>0){g.globalAlpha=Math.min(1,banner);txt(ST[st].n,W/2,H*.3,52,'#fff');txt('どこまで飛べるか挑戦！　地面に落ちたら終わり',W/2,H*.3+36,22,'#ffe14d');g.globalAlpha=1}
  if(P.combo>=2&&state=='fly'){g.save();g.translate(W-24,H*.5);g.scale(1+cb*.5,1+cb*.5);g.font='bold '+(30+Math.min(P.combo,10)*4)+'px sans-serif';g.textAlign='right';g.lineWidth=6;g.strokeStyle='#c22';g.strokeText('COMBO ×'+P.combo,0,0);g.fillStyle='#ffe14d';g.fillText('COMBO ×'+P.combo,0,0);g.restore()}
