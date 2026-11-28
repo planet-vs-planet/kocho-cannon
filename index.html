@@ -61,7 +61,7 @@ const S={click:()=>tone(660,.08,'square',.2),shot:()=>{noise(.5,.9,1200);tone(12
 const ST=[
 {n:'STAGE 1  学校',G:36,D:.04,vm:320,gr:'#6bbf4e'},
 {n:'STAGE 2  町',G:36,D:.04,vm:380,gr:'#4a4a55'},
-{n:'STAGE 3  宇宙',G:16,D:.003,vm:700,gr:'#8d8d9b'}];
+{n:'STAGE 3  宇宙',G:16,D:.003,vm:1000,gr:'#8d8d9b'}];
 const SKY=[['#5bb8ff','#cdeeff'],['#ff9a5a','#ffe3a0'],['#050520','#1a1450']];
 const STARS=Array.from({length:150},()=>[Math.random(),Math.random(),Math.random()]);
 
@@ -127,7 +127,7 @@ let airT=1;
 function spawnAir(){ // 進路の先に空中の仕掛けを出す：常に何かが起きるテンポにする
  const v=Math.hypot(P.vx,P.vy);if(v<40||sc<.12||L.filter(o=>o.air&&!o.dead&&o.x>P.x).length>=3)return;
  const T=1.4+Math.random()*.8,G=ST[st].G*(1+Math.max(0,P.ft-8)/3),r=Math.random();
- const x=P.x+P.vx*T+(Math.random()-.5)*80,y=Math.max(40,P.y+P.vy*T-.5*G*T*T+(Math.random()-.5)*100);if(L.some(o=>!o.dead&&Math.abs(o.x-x)<110))return;let o;
+ const x=P.x+P.vx*T+(Math.random()-.5)*80,y=Math.max(40,P.y+P.vy*T-.5*G*T*T+(Math.random()-.5)*80);if(L.some(o=>!o.dead&&Math.abs(o.x-x)<110))return;let o;
  if(r<.35)o={t:'bp',x,y};
  else if(r<.6)o={t:'bo',x,y};
  else if(r<.85||st==0){const d=Math.random()<.7-Math.min(.25,P.mx/20000)?1:-1;o={t:'fn',x:d>0?x-40:x+110,y,d,l:150}}
@@ -275,7 +275,7 @@ function update(rdt){
   const sp=Math.hypot(P.vx,P.vy),n=Math.min(240,Math.ceil(Math.max(dt*120,sp*dt/2.5)));
   for(let i=0;i<n&&state=='fly';i++)step(dt/n);
   if(P.cT>0){P.cT-=dt;if(P.cT<=0)P.combo=0}
-  if(state=='fly'){gen(P.x+2500);if(L.length>60)L=L.filter(o=>o.x>P.x-1200);airT-=dt;if(airT<=0){airT=Math.max(.6,2.6-P.mx/1200)*(.7+Math.random()*.6);spawnAir()}obT-=dt;if(obT<=0){obT=Math.max(1.3,3.2-P.mx/2500)*(.7+Math.random()*.6);spawnOb()}OB=OB.filter(o=>o.l>0);milestones();TR.push({x:P.x,y:P.y,a:P.a});if(TR.length>6)TR.shift()}}
+  if(state=='fly'){gen(P.x+2500);if(L.length>60)L=L.filter(o=>o.x>P.x-1200);airT-=dt;if(airT<=0){airT=Math.max(.6,1.8-P.mx/2000)*(.7+Math.random()*.6);spawnAir()}obT-=dt;if(obT<=0){obT=Math.max(1.3,3.2-P.mx/2500)*(.7+Math.random()*.6);spawnOb()}OB=OB.filter(o=>o.l>0);milestones();TR.push({x:P.x,y:P.y,a:P.a});if(TR.length>6)TR.shift()}}
  for(const o of L){if(o.c>0)o.c=Math.max(0,o.c-dt*2.5);if(o.on>0)o.on=Math.max(0,o.on-dt*3);
   if(o.t=='fn'&&sc>.5&&Math.abs(o.x-camX)<500&&Math.random()<.5){const x0=o.d>0?o.x:o.x-o.l;
    part(x0+Math.random()*o.l,o.y+(Math.random()-.5)*60,o.d*60,0,.9,'rgba(255,255,255,.85)',0,{ln:1});
@@ -332,7 +332,7 @@ function deco(){
  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,SY(0),W,3);
 }
 function drawObj(o){
- if(o.dead)return;const u=sc,X=SX(o.x);
+ if(o.dead)return;const u=['bp','bo','sp','tr'].includes(o.t)?Math.max(sc,1.3):sc,X=SX(o.x); // 小さくなっても見えるように
  if(o.t=='tr'){const w=o.w*u,top=SY(8),sag=o.c*6*u;g.strokeStyle='#333';g.lineWidth=Math.max(1,u*.8);
   for(const s of[-1,1]){g.beginPath();g.moveTo(X+s*w*.45,SY(0));g.lineTo(X+s*w*.4,top);g.stroke()}
   g.fillStyle='#e23';g.beginPath();g.moveTo(X-w/2,top);g.quadraticCurveTo(X,top+sag*2,X+w/2,top);g.lineTo(X+w/2,top+3*u);g.quadraticCurveTo(X,top+3*u+sag*2,X-w/2,top+3*u);g.closePath();g.fill();g.stroke();
