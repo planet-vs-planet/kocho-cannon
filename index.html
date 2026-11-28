@@ -66,7 +66,7 @@ const SKY=[['#5bb8ff','#cdeeff'],['#ff9a5a','#ffe3a0'],['#050520','#1a1450']];
 const STARS=Array.from({length:150},()=>[Math.random(),Math.random(),Math.random()]);
 
 function newStage(){
- st=0;L=[];genX=100;seq=0;gen(2400);L.push({t:'be',x:600,y:0,w:60,h:500,big:1,lb:'→ 町へ！',c:0,dead:0,cd:0},{t:'be',x:2100,y:0,w:60,h:700,big:1,lb:'→ 宇宙へ！',c:0,dead:0,cd:0});PS=[];TR=[];OB=[];obT=3;airT=1;bn=null;
+ st=0;L=[];genX=100;seq=0;gen(2400);L.push({t:'be',x:600,y:0,w:60,h:500,big:1,lb:'→ 町へ！',c:0,dead:0,cd:0},{t:'be',x:2100,y:0,w:60,h:700,big:1,lb:'→ 宇宙へ！',c:0,dead:0,cd:0});PS=[];TR=[];OB=[];obT=3;airT=.4;bn=null;
  Object.assign(P,{x:0,y:20,vx:0,vy:0,a:0,w:0,fl:.4,rest:0,last:'',lt:0,mv:0,my:0,mx:0,ft:0,pt:0,pmx:0,pmy:0,combo:0,cT:0,ib:0,nd:0,na:0,rd:0,ra:0,sl:0,ph:0,ns:0});
  pb={d:best().d,a:best().a};dp.d=dp.a=dp.v=0;
  state='aim';banner=2.6;shk=0;recoil=0;camX=40;camY=0;sc=4;slow=0;flash=0;
@@ -116,7 +116,7 @@ function gen(upto){ // 進むほど密度アップ。トランポリン→扇風
   const z=zone(genX),r=Math.random();genX+=Math.max(80,170-genX/60)*(z==2?1.8:1)*(.7+Math.random()*.6);
   const x=genX,k=seq++%4;let o;
   if(k==0)o={t:'tr',x,w:70+Math.random()*30};
-  else if(k==1)o={t:'fn',x,y:50+Math.random()*100,d:Math.random()<.75-Math.min(.3,genX/20000)?1:-1,l:120+Math.random()*120};
+  else if(k==1)o={t:'fn',x,y:50+Math.random()*100,d:Math.random()<.82-Math.min(.25,genX/20000)?1:-1,l:120+Math.random()*120};
   else if(k==2)o={t:'sp',x,a:50+Math.random()*30};
   else o={t:'bo',x,y:60+Math.random()*200};
   if(z==2&&r<.3)o={t:'be',x,y:20+Math.random()*100,w:40,h:300};
@@ -125,12 +125,12 @@ function gen(upto){ // 進むほど密度アップ。トランポリン→扇風
   L.push({...o,c:0,dead:0,cd:0})}}
 let airT=1;
 function spawnAir(){ // 進路の先に空中の仕掛けを出す：常に何かが起きるテンポにする
- const v=Math.hypot(P.vx,P.vy);if(v<40||sc<.12||L.filter(o=>o.air&&!o.dead&&o.x>P.x).length>=3)return;
- const T=1.4+Math.random()*.8,G=ST[st].G*(1+Math.max(0,P.ft-8)/3),r=Math.random();
- const x=P.x+P.vx*T+(Math.random()-.5)*80,y=Math.max(40,P.y+P.vy*T-.5*G*T*T+(Math.random()-.5)*80);if(L.some(o=>!o.dead&&Math.abs(o.x-x)<110))return;let o;
+ const v=Math.hypot(P.vx,P.vy);if(v<40||sc<.12||L.filter(o=>o.air&&!o.dead&&o.x>P.x).length>=(st==0?2:3))return false;
+ const J=P.ft<4?.3:1,T=(P.ft<4?.9:1.4)+Math.random()*.8,G=ST[st].G*(1+Math.max(0,P.ft-8)/3),r=P.ft<4?Math.random()*.6:Math.random();
+ const x=P.x+P.vx*T+(Math.random()-.5)*80*J,y=Math.max(40,P.y+P.vy*T-.5*G*T*T+(Math.random()-.5)*80*J);if(L.some(o=>!o.dead&&o.y>20&&o.t!='up'&&Math.abs(o.x-x)<110&&Math.abs(o.y-y)<120))return false;let o;
  if(r<.35)o={t:'bp',x,y};
  else if(r<.6)o={t:'bo',x,y};
- else if(r<.85||st==0){const d=Math.random()<.7-Math.min(.25,P.mx/20000)?1:-1;o={t:'fn',x:d>0?x-40:x+110,y,d,l:150}}
+ else if(r<.85||st==0){const d=Math.random()<.85-Math.min(.2,P.mx/20000)?1:-1;o={t:'fn',x:d>0?x-40:x+110,y,d,l:150}}
  else o={t:'be',x,y:Math.max(20,y-150),w:40,h:300};
  L.push({...o,c:0,dead:0,cd:0,air:1,born:tm});
 }
@@ -154,7 +154,7 @@ function step(dt){
  for(const o of L){
   if(o.dead)continue;
   if(o.t=='fn'){const x0=o.d>0?o.x:o.x-o.l;
-   if(P.x>x0&&P.x<x0+o.l&&Math.abs(P.y-o.y)<45){ax+=o.d*95*(1-Math.abs(P.x-o.x)/o.l*.5);ay+=(Math.random()-.5)*30;if(o.d*P.vx<0)cause('fn');inFan=1;o.on=1}}
+   if(P.x>x0&&P.x<x0+o.l&&Math.abs(P.y-o.y)<45){ax+=o.d*(o.d>0?95:60)*(1-Math.abs(P.x-o.x)/o.l*.5);ay+=(Math.random()-.5)*30;if(o.d*P.vx<0)cause('fn');inFan=1;o.on=1}}
   else if(o.t=='up'){if(Math.abs(P.x-o.x)<o.w/2&&P.y>o.y&&P.y<o.y+o.h)ay+=s.G+75}
  }
  if(inFan){shk=Math.max(shk,2.5);if(tm-fanT>.3){fanT=tm;S.fan()}}
@@ -184,7 +184,7 @@ function step(dt){
    if(o.cd<=0&&Math.abs(P.x-o.x)<o.w+R&&P.y>o.y&&P.y<o.y+o.h){o.cd=.8;const fg=Math.max(0,1-Math.max(0,P.ft-8)/12),mu=o.big?1.3:1;P.vx=P.vx*(1+.35*fg*mu)+60*fg*mu;P.vy=P.vy*(1+.2*fg*mu)+100*fg*mu;P.fl=2.2;flash=.5;slow=.15;shk=14;S.beam();
     burst(P.x,P.y,30,120,'#9ff',2,.7,0);pop(P.x,P.y+30,'大加速！！','#9ff');boost(1.5)}}
   else if(o.t=='bp'){ // バンパー：ポヨンと弾いて加速
-   if(o.cd<=0&&segD(ox,oy,P.x,P.y,o.x,o.y)<R+14){o.cd=.3;o.c=1;const nx=P.x-o.x+14,ny=P.y-o.y,nl=Math.hypot(nx,ny)||1,v=Math.max(Math.hypot(P.vx,P.vy)*1.05,130);
+   if(o.cd<=0&&segD(ox,oy,P.x,P.y,o.x,o.y)<R+14){o.cd=.3;o.c=1;const nx=P.x-o.x+16,ny=(P.y-o.y)*.7+3,nl=Math.hypot(nx,ny)||1,v=Math.max(Math.hypot(P.vx,P.vy)*1.03,100);
     P.vx=nx/nl*v;P.vy=ny/nl*v;P.w=(Math.random()-.5)*30;P.fl=2;boost(.7);S.boing();pop(o.x,o.y+22,'ポヨン！','#ff7ac8');burst(o.x,o.y,12,70,'#ff7ac8',1.6,.5,0)}}
   else if(o.t=='sg'||o.t=='bd')rect(o);
  }
@@ -227,7 +227,7 @@ function stats(){const b=best();nr=[];
  df=lastRun[0]?{d:P.mx-lastRun[0].d,a:P.my-lastRun[0].a,v:P.mv-lastRun[0].v}:null;lastRun[0]={d:P.mx,a:P.my,v:P.mv};
  const r=rec[st];r.d=Math.max(r.d,P.mx);r.a=Math.max(r.a,P.my);r.v=Math.max(r.v,P.mv);
  try{localStorage.setItem('krec',JSON.stringify(rec))}catch(e){}} // ステージ別の記録を保存
-const SV=[300,600,1000,1500,2500,4000,1e12],mdv=i=>i<4?[100,300,500,1000][i]:(i-3)*1000,mav=i=>i<4?[100,500,1000,3000][i]:(i-3)*5000;
+const SV=[300,600,1000,1500,2500,4000,1e12],mdv=i=>i<4?[100,300,500,1000][i]:(i-2)*1000,mav=i=>i<4?[100,500,1000,3000][i]:(i-3)*5000;
 function milestones(){ // 節目の大表示と新記録
  while(P.mx>=mdv(P.nd)){mile(f(mdv(P.nd))+'m 突破！','#ffe14d');P.nd++}
  while(P.my>=mav(P.na)){mile('高度 '+f(mav(P.na))+'m 突破！','#7ff');P.na++}
@@ -275,7 +275,7 @@ function update(rdt){
   const sp=Math.hypot(P.vx,P.vy),n=Math.min(240,Math.ceil(Math.max(dt*120,sp*dt/2.5)));
   for(let i=0;i<n&&state=='fly';i++)step(dt/n);
   if(P.cT>0){P.cT-=dt;if(P.cT<=0)P.combo=0}
-  if(state=='fly'){gen(P.x+2500);if(L.length>60)L=L.filter(o=>o.x>P.x-1200);airT-=dt;if(airT<=0){airT=Math.max(.6,1.8-P.mx/2000)*(.7+Math.random()*.6);spawnAir()}obT-=dt;if(obT<=0){obT=Math.max(1.3,3.2-P.mx/2500)*(.7+Math.random()*.6);spawnOb()}OB=OB.filter(o=>o.l>0);milestones();TR.push({x:P.x,y:P.y,a:P.a});if(TR.length>6)TR.shift()}}
+  if(state=='fly'){gen(P.x+2500);if(L.length>60)L=L.filter(o=>o.x>P.x-1200);airT-=dt;if(airT<=0){airT=Math.max(.7,2.4-P.mx/2500)*(.7+Math.random()*.6);if(spawnAir()===false)airT=.35}obT-=dt;if(obT<=0){obT=Math.max(1.3,3.2-P.mx/2500)*(.7+Math.random()*.6);spawnOb()}OB=OB.filter(o=>o.l>0);milestones();TR.push({x:P.x,y:P.y,a:P.a});if(TR.length>6)TR.shift()}}
  for(const o of L){if(o.c>0)o.c=Math.max(0,o.c-dt*2.5);if(o.on>0)o.on=Math.max(0,o.on-dt*3);
   if(o.t=='fn'&&sc>.5&&Math.abs(o.x-camX)<500&&Math.random()<.5){const x0=o.d>0?o.x:o.x-o.l;
    part(x0+Math.random()*o.l,o.y+(Math.random()-.5)*60,o.d*60,0,.9,'rgba(255,255,255,.85)',0,{ln:1});
@@ -305,7 +305,7 @@ function bg(){
  const dk=st==2?1:Math.min(1,Math.max(0,camY)/700);
  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,SKY[st][0]);gr.addColorStop(1,SKY[st][1]);g.fillStyle=gr;g.fillRect(0,0,W,H);
  if(dk>0){g.fillStyle='rgba(2,2,25,'+dk*.92+')';g.fillRect(0,0,W,H);g.fillStyle='#fff';
-  for(const s of STARS){g.globalAlpha=dk*(.5+.5*Math.sin(tm*2+s[2]*9));g.fillRect(s[0]*W,s[1]*H,s[2]*2+1,s[2]*2+1)}g.globalAlpha=1}
+  for(const s of STARS){g.globalAlpha=dk*(.5+.5*Math.sin(tm*2+s[2]*9));const kk=.04+s[2]*.12;g.fillRect(((s[0]*W-camX*sc*kk)%W+W)%W,((s[1]*H+camY*sc*kk)%H+H)%H,s[2]*2+1,s[2]*2+1)}g.globalAlpha=1}
  if(st==2){ // 地球と月
   const ex=W*.8,ey=H*.27,eg=g.createRadialGradient(ex-25,ey-25,10,ex,ey,90);eg.addColorStop(0,'#7fc4ff');eg.addColorStop(1,'#1b4c9c');
   g.fillStyle=eg;g.beginPath();g.arc(ex,ey,90,0,7);g.fill();
@@ -329,6 +329,8 @@ function deco(){
    g.fillStyle='#fff';for(let x=Math.max(a,Math.floor(wx0/40)*40);x<Math.min(b,wx1);x+=40)g.fillRect(SX(x),SY(0)+8*sc,14*sc,1.5*sc);
    gate(2155,'→ 宇宙へ')}
   else{g.fillStyle='rgba(0,0,0,.18)';for(let x=Math.max(a,Math.floor(wx0/90)*90);x<wx1;x+=90){g.beginPath();g.ellipse(SX(x),SY(0)+10*sc,16*sc,3*sc,0,0,7);g.fill()}}}
+ const bx=best().d;
+ if(bx>0&&bx>wx0&&bx<wx1){const X=SX(bx);g.strokeStyle='rgba(255,230,80,.85)';g.setLineDash([10,8]);g.lineWidth=3;g.beginPath();g.moveTo(X,0);g.lineTo(X,H);g.stroke();g.setLineDash([]);txt('🏁 自己ベスト '+f(bx)+' m',X,H*.62,18,'#ffe14d')}
  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,SY(0),W,3);
 }
 function drawObj(o){
